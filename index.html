@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enquete de Avaliação de Níveis de Sinais de Transtornos Mentais</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #a5f3fc, #06b6d4); /* Cor de fundo mantida */
+        }
+        .option {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .option:hover {
+            transform: scale(1.05);
+            background-color: #fef3c7;
+        }
+        .option.selected {
+            background: linear-gradient(135deg, #34d399, #059669);
+            color: white;
+            border-color: #047857;
+        }
+        .fill {
+            transition: width 1s ease-in-out;
+            position: relative;
+            border-radius: 9999px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .fill::after {
+            content: attr(data-percent);
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #1e40af);
+            animation: pulse 2s infinite;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1e40af, #3b82f6);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #6b7280, #4b5563);
+        }
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #4b5563, #6b7280);
+        }
+        .btn-result {
+            background: linear-gradient(135deg, #ec4899, #be185d);
+        }
+        .btn-result:hover {
+            background: linear-gradient(135deg, #be185d, #ec4899);
+        }
+        .btn-start {
+            background: linear-gradient(135deg, #22d3ee, #0ea5e9);
+        }
+        .btn-start:hover {
+            background: linear-gradient(135deg, #0ea5e9, #22d3ee);
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .input-icon {
+            position: relative;
+        }
+        .input-icon svg {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            color: #4b5563;
+        }
+        .input-icon input {
+            padding-left: 40px;
+        }
+        .signature {
+            font-family: 'Dancing Script', cursive;
+            color: #0ea5e9;
+        }
+        /* Cores das barras por módulo */
+        .score-depressao .fill { background: #ef4444; }
+        .score-ansiedade .fill { background: #f59e0b; }
+        .score-estresse .fill { background: #3b82f6; }
+        .score-burnout .fill { background: #10b981; }
+        /* Fundos por módulo */
+        .module-depressao-bg { background-color: #fee2e2; }
+        .module-ansiedade-bg { background-color: #ffedd5; }
+        .module-estresse-bg { background-color: #dbeafe; }
+        .module-burnout-bg { background-color: #d1fae5; }
+        .module-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 6px 12px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        .module-depressao { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+        .module-ansiedade { background: linear-gradient(135deg, #f59e0b, #b45309); }
+        .module-estresse { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .module-burnout { background: linear-gradient(135deg, #10b981, #047857); }
+        /* Dicas SUPER VIVAS */
+        .tips-highlight {
+            animation: tipsPulse 2s infinite alternate;
+            box-shadow:
+                0 0 12px rgba(59, 130, 246, 0.7),
+                0 0 24px rgba(236, 72, 153, 0.5);
+            border: 2px solid #3b82f6;
+            border-radius: 12px;
+        }
+        @keyframes tipsPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.01); }
+        }
+        /* Estilo para a pontuação detalhada */
+        .detailed-score {
+            font-size: 0.9rem;
+            color: #4b5563;
+            margin-top: 4px;
+            text-align: center;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-3xl w-full bg-white rounded-2xl shadow-xl p-6 sm:p-8">
+        <h2 class="text-3xl sm:text-4xl font-bold text-center text-transparent bg-clip-text bg-gradient-to-r from-teal-500 to-blue-600 mb-2">Impulso Coaching</h2>
+        <h1 class="text-4xl sm:text-5xl font-extrabold text-center text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-teal-500 mb-2">Enquete de Níveis de Sinais Mentais</h1>
+        <p class="text-center text-gray-600 mb-6">Triagem Inicial de Depressão, Ansiedade, Estresse e Burnout</p>
+        <div id="form-section">
+            <div class="bg-gradient-to-r from-blue-100 to-teal-100 p-6 rounded-lg mb-6 shadow-md">
+                <p class="text-xl font-semibold text-gray-800 mb-4">Dados Pessoais</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                    <div class="input-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                        <input type="text" id="name" placeholder="Nome" class="border border-teal-300 rounded-lg p-3 w-full focus:outline-none focus:ring-2 focus:ring-teal-500 bg-gradient-to-r from-white to-teal-50">
+                    </div>
+                    <div class="input-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        <input type="number" id="age" placeholder="Idade" class="border border-teal-300 rounded-lg p-3 w-full focus:outline-none focus:ring-2 focus:ring-teal-500 bg-gradient-to-r from-white to-teal-50">
+                    </div>
+                    <div class="input-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        <input type="text" id="occupation" placeholder="Profissão" class="border border-teal-300 rounded-lg p-3 w-full focus:outline-none focus:ring-2 focus:ring-teal-500 bg-gradient-to-r from-white to-teal-50">
+                    </div>
+                </div>
+                <div class="input-icon mb-6">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    <input type="email" id="email" placeholder="Email" class="border border-teal-300 rounded-lg p-3 w-full focus:outline-none focus:ring-2 focus:ring-teal-500 bg-gradient-to-r from-white to-teal-50">
+                </div>
+                <!-- Dicas vivas -->
+                <div class="tips-highlight bg-gradient-to-r from-blue-100 to-teal-100 p-6 rounded-lg mb-6 shadow-md">
+                    <p class="text-xl font-semibold text-gray-800 mb-4">Dicas para o teste:</p>
+                    <ul class="list-disc list-inside text-gray-700 space-y-2">
+                        <li>Seja sincero(a). Responda com base nas últimas 2 semanas (exceto estresse: 30 dias; burnout: 6 meses).</li>
+                        <li>Escolha um momento tranquilo.</li>
+                        <li>Não pense muito — a primeira resposta é geralmente a mais correta.</li>
+                        <li>Esta é uma triagem inicial. <strong>NÃO é diagnóstico.</strong> Consulte um psicólogo se houver sinais moderados/altos.</li>
+                    </ul>
+                </div>
+                <div class="flex justify-end">
+                    <button onclick="startTest()" class="btn-start text-white px-6 py-3 rounded-lg transition shadow-md">Iniciar Enquete</button>
+                </div>
+            </div>
+        </div>
+        <div id="test-section" class="hidden">
+            <p class="text-center text-gray-600 mb-4 text-lg">Selecione a opção que melhor descreve sua experiência! (Escolha apenas uma por pergunta)</p>
+            <div id="questions">
+                <!-- DEPRESSÃO (PHQ-9) - Todas as 9 perguntas completas -->
+                <div class="question active module-depressao-bg p-4 rounded-lg shadow-sm" data-q="1">
+                    <div class="module-title module-depressao">DEPRESSÃO (PHQ-9)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">01/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você se sentiu pouco interessado(a) ou sem prazer em fazer coisas?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q1" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q1" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q1" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q1" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-end mt-3">
+                        <button onclick="nextQuestion(1)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-depressao-bg p-4 rounded-lg shadow-sm" data-q="2">
+                    <div class="module-title module-depressao">DEPRESSÃO (PHQ-9)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">02/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você se sentiu deprimido(a), desanimado(a) ou sem esperança?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q2" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q2" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q2" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q2" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(2)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(2)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-depressao-bg p-4 rounded-lg shadow-sm" data-q="3">
+                    <div class="module-title module-depressao">DEPRESSÃO (PHQ-9)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">03/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você teve dificuldade para adormecer, ficar dormindo ou dormiu demais?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q3" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q3" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q3" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q3" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(3)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(3)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-depressao-bg p-4 rounded-lg shadow-sm" data-q="4">
+                    <div class="module-title module-depressao">DEPRESSÃO (PHQ-9)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">04/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você se sentiu cansado(a) ou com pouca energia?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q4" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q4" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q4" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q4" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(4)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(4)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-depressao-bg p-4 rounded-lg shadow-sm" data-q="5">
+                    <div class="module-title module-depressao">DEPRESSÃO (PHQ-9)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">05/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você teve pouco apetite ou comeu demais?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q5" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q5" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q5" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q5" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(5)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(5)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-depressao-bg p-4 rounded-lg shadow-sm" data-q="6">
+                    <div class="module-title module-depressao">DEPRESSÃO (PHQ-9)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">06/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você se sentiu mal com você mesmo(a), um fracasso ou decepcionou a si mesmo(a) ou sua família?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q6" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q6" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q6" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q6" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(6)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(6)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-depressao-bg p-4 rounded-lg shadow-sm" data-q="7">
+                    <div class="module-title module-depressao">DEPRESSÃO (PHQ-9)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">07/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você teve dificuldade para se concentrar em certas atividades?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q7" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q7" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q7" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q7" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(7)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(7)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-depressao-bg p-4 rounded-lg shadow-sm" data-q="8">
+                    <div class="module-title module-depressao">DEPRESSÃO (PHQ-9)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">08/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você se moveu ou falou devagar ou se sentiu agitado(a)?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q8" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q8" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q8" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q8" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(8)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(8)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-depressao-bg p-4 rounded-lg shadow-sm" data-q="9">
+                    <div class="module-title module-depressao">DEPRESSÃO (PHQ-9)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">09/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você teve pensamentos de que seria melhor morto(a) ou de se machucar?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q9" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q9" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q9" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-red-50"><input type="radio" name="q9" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(9)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(9)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <!-- ANSIEDADE (GAD-7) - Todas as 7 perguntas completas -->
+                <div class="question hidden module-ansiedade-bg p-4 rounded-lg shadow-sm" data-q="10">
+                    <div class="module-title module-ansiedade">ANSIEDADE (GAD-7)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">10/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você se sentiu nervoso(a), ansioso(a) ou no limite?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q10" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q10" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q10" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q10" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(10)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(10)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-ansiedade-bg p-4 rounded-lg shadow-sm" data-q="11">
+                    <div class="module-title module-ansiedade">ANSIEDADE (GAD-7)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">11/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você não conseguiu parar ou controlar a preocupação?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q11" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q11" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q11" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q11" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(11)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(11)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-ansiedade-bg p-4 rounded-lg shadow-sm" data-q="12">
+                    <div class="module-title module-ansiedade">ANSIEDADE (GAD-7)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">12/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você se preocupou demais com diferentes coisas?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q12" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q12" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q12" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q12" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(12)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(12)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-ansiedade-bg p-4 rounded-lg shadow-sm" data-q="13">
+                    <div class="module-title module-ansiedade">ANSIEDADE (GAD-7)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">13/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você teve dificuldade para relaxar?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q13" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q13" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q13" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q13" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(13)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(13)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-ansiedade-bg p-4 rounded-lg shadow-sm" data-q="14">
+                    <div class="module-title module-ansiedade">ANSIEDADE (GAD-7)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">14/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você ficou tão inquieto(a) que era difícil ficar parado(a)?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q14" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q14" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q14" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q14" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(14)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(14)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-ansiedade-bg p-4 rounded-lg shadow-sm" data-q="15">
+                    <div class="module-title module-ansiedade">ANSIEDADE (GAD-7)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">15/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você se tornou facilmente irritável(a)?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q15" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q15" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q15" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q15" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(15)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(15)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-ansiedade-bg p-4 rounded-lg shadow-sm" data-q="16">
+                    <div class="module-title module-ansiedade">ANSIEDADE (GAD-7)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">16/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 2 semanas, com que frequência você sentiu medo como se algo horrível pudesse acontecer?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q16" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q16" value="1" class="hidden"><label class="block font-medium">Várias vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q16" value="2" class="hidden"><label class="block font-medium">Mais da metade dos dias</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-orange-50"><input type="radio" name="q16" value="3" class="hidden"><label class="block font-medium">Quase todos os dias</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(16)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(16)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <!-- ESTRESSE (PSS-4) - Todas as 4 perguntas completas -->
+                <div class="question hidden module-estresse-bg p-4 rounded-lg shadow-sm" data-q="17">
+                    <div class="module-title module-estresse">ESTRESSE (PSS-4)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">17/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 30 dias, com que frequência você se sentiu incapaz de controlar as coisas importantes da vida?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q17" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q17" value="1" class="hidden"><label class="block font-medium">Quase nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q17" value="2" class="hidden"><label class="block font-medium">Às vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q17" value="3" class="hidden"><label class="block font-medium">Frequentemente</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q17" value="4" class="hidden"><label class="block font-medium">Muito frequentemente</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(17)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(17)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-estresse-bg p-4 rounded-lg shadow-sm" data-q="18">
+                    <div class="module-title module-estresse">ESTRESSE (PSS-4)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">18/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 30 dias, com que frequência você se sentiu com dificuldades acumulando tanto que parecia difícil superá-las?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q18" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q18" value="1" class="hidden"><label class="block font-medium">Quase nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q18" value="2" class="hidden"><label class="block font-medium">Às vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q18" value="3" class="hidden"><label class="block font-medium">Frequentemente</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q18" value="4" class="hidden"><label class="block font-medium">Muito frequentemente</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(18)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(18)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-estresse-bg p-4 rounded-lg shadow-sm" data-q="19">
+                    <div class="module-title module-estresse">ESTRESSE (PSS-4)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">19/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 30 dias, com que frequência você se sentiu confiante sobre sua capacidade de lidar com seus problemas pessoais? (Nota: pontuação invertida)</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q19" value="0" class="hidden"><label class="block font-medium">Muito frequentemente</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q19" value="1" class="hidden"><label class="block font-medium">Frequentemente</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q19" value="2" class="hidden"><label class="block font-medium">Às vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q19" value="3" class="hidden"><label class="block font-medium">Quase nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q19" value="4" class="hidden"><label class="block font-medium">Nunca</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(19)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(19)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-estresse-bg p-4 rounded-lg shadow-sm" data-q="20">
+                    <div class="module-title module-estresse">ESTRESSE (PSS-4)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">20/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 30 dias, com que frequência você se sentiu que as coisas estavam saindo como esperava? (Nota: pontuação invertida)</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q20" value="0" class="hidden"><label class="block font-medium">Muito frequentemente</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q20" value="1" class="hidden"><label class="block font-medium">Frequentemente</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q20" value="2" class="hidden"><label class="block font-medium">Às vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q20" value="3" class="hidden"><label class="block font-medium">Quase nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-blue-50"><input type="radio" name="q20" value="4" class="hidden"><label class="block font-medium">Nunca</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(20)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(20)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <!-- BURNOUT (MBI simplificado) - Todas as 5 perguntas completas -->
+                <div class="question hidden module-burnout-bg p-4 rounded-lg shadow-sm" data-q="21">
+                    <div class="module-title module-burnout">BURNOUT (MBI)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">21/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 6 meses, com que frequência você se sentiu emocionalmente esgotado(a) pelo trabalho?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q21" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q21" value="1" class="hidden"><label class="block font-medium">Poucas vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q21" value="2" class="hidden"><label class="block font-medium">Às vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q21" value="3" class="hidden"><label class="block font-medium">Frequentemente</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q21" value="4" class="hidden"><label class="block font-medium">Muito frequentemente</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(21)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(21)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-burnout-bg p-4 rounded-lg shadow-sm" data-q="22">
+                    <div class="module-title module-burnout">BURNOUT (MBI)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">22/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 6 meses, com que frequência você se sentiu usado(a) no trabalho?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q22" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q22" value="1" class="hidden"><label class="block font-medium">Poucas vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q22" value="2" class="hidden"><label class="block font-medium">Às vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q22" value="3" class="hidden"><label class="block font-medium">Frequentemente</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q22" value="4" class="hidden"><label class="block font-medium">Muito frequentemente</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(22)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(22)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-burnout-bg p-4 rounded-lg shadow-sm" data-q="23">
+                    <div class="module-title module-burnout">BURNOUT (MBI)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">23/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 6 meses, com que frequência você se sentiu frustrado(a) ou irritado(a) com o trabalho?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q23" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q23" value="1" class="hidden"><label class="block font-medium">Poucas vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q23" value="2" class="hidden"><label class="block font-medium">Às vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q23" value="3" class="hidden"><label class="block font-medium">Frequentemente</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q23" value="4" class="hidden"><label class="block font-medium">Muito frequentemente</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(23)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(23)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-burnout-bg p-4 rounded-lg shadow-sm" data-q="24">
+                    <div class="module-title module-burnout">BURNOUT (MBI)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">24/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 6 meses, com que frequência você sentiu que o trabalho o(a) está desgastando?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q24" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q24" value="1" class="hidden"><label class="block font-medium">Poucas vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q24" value="2" class="hidden"><label class="block font-medium">Às vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q24" value="3" class="hidden"><label class="block font-medium">Frequentemente</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q24" value="4" class="hidden"><label class="block font-medium">Muito frequentemente</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(24)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="nextQuestion(24)" class="btn-primary text-white px-4 py-2 rounded-lg transition shadow-md">Próxima</button>
+                    </div>
+                </div>
+                <div class="question hidden module-burnout-bg p-4 rounded-lg shadow-sm" data-q="25">
+                    <div class="module-title module-burnout">BURNOUT (MBI)</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2 text-center">25/25</h3>
+                    <p class="text-gray-700 mb-4 text-center">Nos últimos 6 meses, com que frequência você se sentiu menos entusiasmado(a) pelo trabalho?</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q25" value="0" class="hidden"><label class="block font-medium">Nunca</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q25" value="1" class="hidden"><label class="block font-medium">Poucas vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q25" value="2" class="hidden"><label class="block font-medium">Às vezes</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q25" value="3" class="hidden"><label class="block font-medium">Frequentemente</label></div>
+                        <div class="option border border-gray-300 rounded-lg p-2 text-center cursor-pointer bg-green-50"><input type="radio" name="q25" value="4" class="hidden"><label class="block font-medium">Muito frequentemente</label></div>
+                    </div>
+                    <div class="flex justify-between mt-3">
+                        <button onclick="prevQuestion(25)" class="btn-secondary text-white px-4 py-2 rounded-lg transition shadow-md">Anterior</button>
+                        <button onclick="showResult()" class="btn-result text-white px-4 py-2 rounded-lg transition shadow-md">Ver Resultado</button>
+                    </div>
+                </div>
+            </div>
+            <!-- RESULTADO -->
+            <div id="result" class="hidden mt-6">
+                <h2 class="text-3xl font-extrabold text-center text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-teal-500 mb-4">Seu Resultado</h2>
+                <div class="bg-gradient-to-r from-blue-100 to-teal-100 p-6 rounded-lg mb-6 shadow-md">
+                    <p class="text-xl font-semibold text-gray-800 mb-2">Interpretação dos Resultados</p>
+                    <p class="text-gray-700">Esta é uma triagem inicial baseada em escalas validadas (PHQ-9, GAD-7, PSS-4, MBI). <strong>NÃO substitui avaliação profissional.</strong> Se houver níveis moderados ou altos, busque um psicólogo ou psiquiatra.</p>
+                </div>
+                <div id="scores" class="space-y-6">
+                    <div class="score-depressao">
+                        <p class="text-gray-800 font-semibold text-lg">DEPRESSÃO: <span id="scoreDepressao">0%</span></p>
+                        <div class="bg-gray-200 h-8 rounded-full overflow-hidden shadow-md"><div class="fill h-full" style="width: 0%" data-percent="0%"></div></div>
+                        <p class="detailed-score" id="detailedDepressao">Pontuação: 0 / 27 (Depressão: 0%)</p>
+                    </div>
+                    <div class="score-ansiedade">
+                        <p class="text-gray-800 font-semibold text-lg">ANSIEDADE: <span id="scoreAnsiedade">0%</span></p>
+                        <div class="bg-gray-200 h-8 rounded-full overflow-hidden shadow-md"><div class="fill h-full" style="width: 0%" data-percent="0%"></div></div>
+                        <p class="detailed-score" id="detailedAnsiedade">Pontuação: 0 / 21 (Ansiedade: 0%)</p>
+                    </div>
+                    <div class="score-estresse">
+                        <p class="text-gray-800 font-semibold text-lg">ESTRESSE: <span id="scoreEstresse">0%</span></p>
+                        <div class="bg-gray-200 h-8 rounded-full overflow-hidden shadow-md"><div class="fill h-full" style="width: 0%" data-percent="0%"></div></div>
+                        <p class="detailed-score" id="detailedEstresse">Pontuação: 0 / 40 (Estresse: 0%)</p>
+                    </div>
+                    <div class="score-burnout">
+                        <p class="text-gray-800 font-semibold text-lg">BURNOUT: <span id="scoreBurnout">0%</span></p>
+                        <div class="bg-gray-200 h-8 rounded-full overflow-hidden shadow-md"><div class="fill h-full" style="width: 0%" data-percent="0%"></div></div>
+                        <p class="detailed-score" id="detailedBurnout">Pontuação: 0 / 20 (Burnout: 0%)</p>
+                    </div>
+                </div>
+                <p class="text-4xl font-extrabold text-gray-800 mt-6 text-center shadow-md">
+                    Risco Médio de Sinais Mentais: <span id="averageScore" class="text-teal-600">0%</span>
+                </p>
+
+                <!-- Explicação Detalhada Adicionada na Tela Web -->
+                <div class="bg-gradient-to-r from-blue-100 to-teal-100 p-6 rounded-lg mt-6 shadow-md">
+                    <p class="text-xl font-semibold text-gray-800 mb-4">Detalhes da Interpretação</p>
+                    <div class="text-gray-700 space-y-4">
+                        <div>
+                            <p class="font-semibold">Depressão (PHQ-9):</p>
+                            <p><strong>Mínimo (0-4):</strong> Sem sintomas ou sintomas mínimos. Bom bem-estar emocional.</p>
+                            <p><strong>Leve (5-9):</strong> Sintomas presentes, mas causam dificuldades leves no funcionamento diário. Monitoramento é recomendado.</p>
+                            <p><strong>Moderado (10-14):</strong> Sintomas significativos que impactam negativamente o trabalho, estudos ou relacionamentos. É fortemente recomendada consulta com um profissional de saúde mental.</p>
+                            <p><strong>Grave (15-27):</strong> Sintomas intensos e debilitantes. Alto risco de comprometimento funcional e ideias suicidas. Assistência médica imediata é essencial.</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Ansiedade (GAD-7):</p>
+                            <p><strong>Mínimo (0-4):</strong> Baixo nível de ansiedade. Controle adequado sobre preocupações.</p>
+                            <p><strong>Leve (5-9):</strong> Preocupações ocasionais que podem ser persistentes, mas são geralmente manejáveis.</p>
+                            <p><strong>Moderado (10-14):</strong> Ansiedade clínica significativa, com preocupações difíceis de controlar, afetando a qualidade de vida. Consulta com terapeuta é indicada.</p>
+                            <p><strong>Grave (15-21):</strong> Ansiedade debilitante, podendo incluir ataques de pânico. Intervenção profissional urgente é necessária.</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Estresse (PSS-4):</p>
+                            <p><strong>Baixo (<14):</strong> Percepção de controle sobre a vida e baixa carga de estresse percebida.</p>
+                            <p><strong>Moderado (14-26):</strong> Nível de estresse percebido é razoável, mas pode estar começando a afetar o bem-estar. Estratégias de coping são benéficas.</p>
+                            <p><strong>Alto (>26):</strong> Alta percepção de falta de controle e sobrecarga. O estresse está provavelmente impactando negativamente a saúde física e mental. Buscar ajuda é importante.</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold">Burnout (MBI):</p>
+                            <p>O burnout é caracterizado por três dimensões: Exaustão Emocional, Despersonalização (Cinismo) e Redução da Realização Pessoal. Este resultado foca na exaustão.</p>
+                            <p><strong>Baixo:</strong> Energia suficiente para o trabalho, entusiasmo presente.</p>
+                            <p><strong>Moderado:</strong> Cansaço ocasional, diminuição do entusiasmo. Risco de progressão.</p>
+                            <p><strong>Alto:</strong> Esgotamento crônico, sensação de ser usado, desmotivação severa. Mudanças significativas no ambiente de trabalho ou na carreira podem ser necessárias.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-right mt-6 text-2xl signature">Rogério Braga - impulsoflow@gmail.com</p>
+            </div>
+        </div>
+    </div>
+    <script>
+        let currentQ = 1;
+        const totalQ = 25;
+        function startTest() {
+            const name = document.getElementById('name').value.trim();
+            const age = document.getElementById('age').value.trim();
+            const occupation = document.getElementById('occupation').value.trim();
+            const email = document.getElementById('email').value.trim();
+            if (name && age && occupation && email) {
+                document.getElementById('form-section').classList.add('hidden');
+                document.getElementById('test-section').classList.remove('hidden');
+                updateSelection(1);
+            } else {
+                alert('Por favor, preencha todos os campos antes de iniciar a enquete.');
+            }
+        }
+        function updateSelection(q) {
+            const question = document.querySelector(`[data-q="${q}"]`);
+            if (question) {
+                const options = question.querySelectorAll('.option');
+                options.forEach(opt => {
+                    const radio = opt.querySelector('input');
+                    opt.classList.toggle('selected', radio && radio.checked);
+                });
+            }
+        }
+        function nextQuestion(q) {
+            if (document.querySelector(`input[name="q${q}"]:checked`)) {
+                document.querySelector(`[data-q="${q}"]`).classList.add('hidden');
+                document.querySelector(`[data-q="${q}"]`).classList.remove('active');
+                currentQ = q + 1;
+                if (currentQ <= totalQ) {
+                    const nextEl = document.querySelector(`[data-q="${currentQ}"]`);
+                    if (nextEl) {
+                        nextEl.classList.remove('hidden');
+                        nextEl.classList.add('active');
+                        updateSelection(currentQ);
+                    } else {
+                        alert('Erro: Pergunta não encontrada. Recarregue a página.');
+                    }
+                }
+            } else {
+                alert('Por favor, selecione uma opção antes de continuar.');
+            }
+        }
+        function prevQuestion(q) {
+            document.querySelector(`[data-q="${q}"]`).classList.add('hidden');
+            document.querySelector(`[data-q="${q}"]`).classList.remove('active');
+            currentQ = q - 1;
+            const prevEl = document.querySelector(`[data-q="${currentQ}"]`);
+            if (prevEl) {
+                prevEl.classList.remove('hidden');
+                prevEl.classList.add('active');
+                updateSelection(currentQ);
+            } else {
+                alert('Erro: Pergunta anterior não encontrada.');
+            }
+        }
+        async function showResult() {
+            // Verificar se todas as perguntas foram respondidas
+            let allAnswered = true;
+            for (let i = 1; i <= totalQ; i++) {
+                if (!document.querySelector(`input[name="q${i}"]:checked`)) {
+                    allAnswered = false;
+                    break;
+                }
+            }
+            if (!allAnswered) {
+                alert('Por favor, responda todas as perguntas antes de ver o resultado.');
+                return;
+            }
+            let dep = 0, anx = 0, str = 0, bur = 0;
+            for (let i = 1; i <= 9; i++) dep += parseInt(document.querySelector(`input[name="q${i}"]:checked`).value);
+            for (let i = 10; i <= 16; i++) anx += parseInt(document.querySelector(`input[name="q${i}"]:checked`).value);
+            let tempStr = 0;
+            [17,18,19,20].forEach(i => {
+                let val = parseInt(document.querySelector(`input[name="q${i}"]:checked`).value);
+                if (i === 19 || i === 20) val = 4 - val;
+                tempStr += val;
+            });
+            str = Math.round(tempStr / 4 * 10); // Escala 0-40
+            for (let i = 21; i <= 25; i++) bur += parseInt(document.querySelector(`input[name="q${i}"]:checked`).value);
+            bur = Math.round(bur / 5 * 4); // Escala 0-20
+            const scores = { 
+                Depressao: Math.round((dep / 27) * 100), 
+                Ansiedade: Math.round((anx / 21) * 100), 
+                Estresse: Math.round((str / 40) * 100), 
+                Burnout: Math.round((bur / 20) * 100) 
+            };
+            const average = Math.round((scores.Depressao + scores.Ansiedade + scores.Estresse + scores.Burnout) / 4);
+            document.getElementById('questions').classList.add('hidden');
+            document.getElementById('result').classList.remove('hidden');
+            document.getElementById('scoreDepressao').textContent = `${scores.Depressao}%`;
+            document.getElementById('scoreAnsiedade').textContent = `${scores.Ansiedade}%`;
+            document.getElementById('scoreEstresse').textContent = `${scores.Estresse}%`;
+            document.getElementById('scoreBurnout').textContent = `${scores.Burnout}%`;
+            document.querySelector('.score-depressao .fill').style.width = `${scores.Depressao}%`;
+            document.querySelector('.score-depressao .fill').setAttribute('data-percent', `${scores.Depressao}%`);
+            document.querySelector('.score-ansiedade .fill').style.width = `${scores.Ansiedade}%`;
+            document.querySelector('.score-ansiedade .fill').setAttribute('data-percent', `${scores.Ansiedade}%`);
+            document.querySelector('.score-estresse .fill').style.width = `${scores.Estresse}%`;
+            document.querySelector('.score-estresse .fill').setAttribute('data-percent', `${scores.Estresse}%`);
+            document.querySelector('.score-burnout .fill').style.width = `${scores.Burnout}%`;
+            document.querySelector('.score-burnout .fill').setAttribute('data-percent', `${scores.Burnout}%`);
+
+            // Atualizar pontuações detalhadas
+            document.getElementById('detailedDepressao').textContent = `Pontuação: ${dep} / 27 (Depressão: ${scores.Depressao}%)`;
+            document.getElementById('detailedAnsiedade').textContent = `Pontuação: ${anx} / 21 (Ansiedade: ${scores.Ansiedade}%)`;
+            document.getElementById('detailedEstresse').textContent = `Pontuação: ${str} / 40 (Estresse: ${scores.Estresse}%)`;
+            document.getElementById('detailedBurnout').textContent = `Pontuação: ${bur} / 20 (Burnout: ${scores.Burnout}%)`;
+
+            document.getElementById('averageScore').textContent = `${average}%`;
+
+            // Salvar tela web automaticamente
+            saveWebPage();
+
+            // Gerar PDF e enviar e-mail
+            await generateAndSendPDF(scores, average);
+        }
+
+        function saveWebPage() {
+            const htmlContent = document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const name = document.getElementById('name').value.trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
+            a.href = url;
+            a.download = `resultado_web_${name}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        async function generateAndSendPDF(scores, average) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const pageWidth = 210;
+            let y = 10;
+            const name = document.getElementById('name').value.trim();
+            const age = document.getElementById('age').value.trim();
+            const occupation = document.getElementById('occupation').value.trim();
+            const email = document.getElementById('email').value.trim();
+            doc.setFontSize(16);
+            doc.text('Enquete de Níveis de Sinais Mentais - Impulso Coaching', pageWidth / 2, y, { align: 'center' });
+            y += 10;
+            doc.setFontSize(10);
+            doc.text(`Nome: ${name}, Idade: ${age}, Profissão: ${occupation}, Email: ${email}`, pageWidth / 2, y, { align: 'center', maxWidth: 180 });
+            y += 12;
+            doc.setFontSize(12);
+            doc.text('Interpretação dos Resultados', pageWidth / 2, y, { align: 'center' });
+            y += 8;
+            doc.setFontSize(9);
+            const text = "Esta é uma triagem inicial baseada em escalas validadas. NÃO substitui avaliação profissional. Se houver níveis moderados ou altos, busque um psicólogo ou psiquiatra.";
+            doc.text(text, 20, y, { maxWidth: 170, lineHeightFactor: 1.8 });
+            y += 20;
+
+            // Gerar imagem do bloco de resultados para o PDF
+            const scoresElement = document.getElementById('scores');
+            const canvas = await html2canvas(scoresElement, { scale: 1.6 });
+            const imgData = canvas.toDataURL('image/png');
+            const imgWidth = 175;
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            const maxImgHeight = 80;
+            const finalImgHeight = imgHeight > maxImgHeight ? maxImgHeight : imgHeight;
+            doc.addImage(imgData, 'PNG', (pageWidth - imgWidth) / 2, y, imgWidth, finalImgHeight);
+            y += finalImgHeight + 12;
+
+            // Adicionar o Risco Médio ao PDF
+            doc.setFontSize(14);
+            doc.setFont('helvetica', 'bold');
+            doc.text(`Risco Médio de Sinais Mentais: ${average}%`, pageWidth / 2, y, { align: 'center' });
+            y += 14;
+
+            // Adicionar Explicações Detalhadas ao PDF
+            doc.setFontSize(12);
+            doc.text('Detalhes da Interpretação', pageWidth / 2, y, { align: 'center' });
+            y += 10;
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+
+            // Função auxiliar para adicionar texto com quebra automática
+            const addTextWithBreak = (text, x, startY, maxWidth) => {
+                const lines = doc.splitTextToSize(text, maxWidth);
+                lines.forEach(line => {
+                    if (y > 280) {
+                        doc.addPage();
+                        y = 20;
+                    }
+                    doc.text(line, x, y);
+                    y += 5;
+                });
+            };
+
+            // Depressão
+            doc.setFont('helvetica', 'bold');
+            addTextWithBreak('Depressão (PHQ-9):', 20, y, 170);
+            doc.setFont('helvetica', 'normal');
+            addTextWithBreak('Mínimo (0-4): Sem sintomas ou sintomas mínimos. Bom bem-estar emocional.', 20, y, 170);
+            addTextWithBreak('Leve (5-9): Sintomas presentes, mas causam dificuldades leves no funcionamento diário. Monitoramento é recomendado.', 20, y, 170);
+            addTextWithBreak('Moderado (10-14): Sintomas significativos que impactam negativamente o trabalho, estudos ou relacionamentos. É fortemente recomendada consulta com um profissional de saúde mental.', 20, y, 170);
+            addTextWithBreak('Grave (15-27): Sintomas intensos e debilitantes. Alto risco de comprometimento funcional e ideias suicidas. Assistência médica imediata é essencial.', 20, y, 170);
+
+            // Ansiedade
+            doc.setFont('helvetica', 'bold');
+            addTextWithBreak('Ansiedade (GAD-7):', 20, y, 170);
+            doc.setFont('helvetica', 'normal');
+            addTextWithBreak('Mínimo (0-4): Baixo nível de ansiedade. Controle adequado sobre preocupações.', 20, y, 170);
+            addTextWithBreak('Leve (5-9): Preocupações ocasionais que podem ser persistentes, mas são geralmente manejáveis.', 20, y, 170);
+            addTextWithBreak('Moderado (10-14): Ansiedade clínica significativa, com preocupações difíceis de controlar, afetando a qualidade de vida. Consulta com terapeuta é indicada.', 20, y, 170);
+            addTextWithBreak('Grave (15-21): Ansiedade debilitante, podendo incluir ataques de pânico. Intervenção profissional urgente é necessária.', 20, y, 170);
+
+            // Estresse
+            doc.setFont('helvetica', 'bold');
+            addTextWithBreak('Estresse (PSS-4):', 20, y, 170);
+            doc.setFont('helvetica', 'normal');
+            addTextWithBreak('Baixo (<14): Percepção de controle sobre a vida e baixa carga de estresse percebida.', 20, y, 170);
+            addTextWithBreak('Moderado (14-26): Nível de estresse percebido é razoável, mas pode estar começando a afetar o bem-estar. Estratégias de coping são benéficas.', 20, y, 170);
+            addTextWithBreak('Alto (>26): Alta percepção de falta de controle e sobrecarga. O estresse está provavelmente impactando negativamente a saúde física e mental. Buscar ajuda é importante.', 20, y, 170);
+
+            // Burnout
+            doc.setFont('helvetica', 'bold');
+            addTextWithBreak('Burnout (MBI):', 20, y, 170);
+            doc.setFont('helvetica', 'normal');
+            addTextWithBreak('O burnout é caracterizado por três dimensões: Exaustão Emocional, Despersonalização (Cinismo) e Redução da Realização Pessoal. Este resultado foca na exaustão.', 20, y, 170);
+            addTextWithBreak('Baixo: Energia suficiente para o trabalho, entusiasmo presente.', 20, y, 170);
+            addTextWithBreak('Moderado: Cansaço ocasional, diminuição do entusiasmo. Risco de progressão.', 20, y, 170);
+            addTextWithBreak('Alto: Esgotamento crônico, sensação de ser usado, desmotivação severa. Mudanças significativas no ambiente de trabalho ou na carreira podem ser necessárias.', 20, y, 170);
+
+            // Informações de contato
+            y += 5;
+            doc.setFontSize(10);
+            doc.text('Rogério Braga - impulsoflow@gmail.com', pageWidth - 20, 290, { align: 'right' });
+
+            // Salvar o PDF
+            const pdfName = `resultado_saude_mental_${name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '')}.pdf`;
+            doc.save(pdfName);
+
+            // Abrir e-mail com corpo formatado
+            const mailtoSubject = encodeURIComponent(`Resultado da Enquete de Saúde Mental - ${name}`);
+            const mailtoBody = encodeURIComponent(
+                `Nome: ${name}
+Idade: ${age}
+Profissão: ${occupation}
+E-mail: ${email}
+Resultados:
+Depressão: ${document.getElementById('detailedDepressao').textContent}
+Ansiedade: ${document.getElementById('detailedAnsiedade').textContent}
+Estresse: ${document.getElementById('detailedEstresse').textContent}
+Burnout: ${document.getElementById('detailedBurnout').textContent}
+Risco Médio: ${average}%
+O PDF "${pdfName}" foi salvo. Anexe-o e envie.`
+            );
+            window.location.href = `mailto:impulsoflow@gmail.com?subject=${mailtoSubject}&body=${mailtoBody}`;
+
+            setTimeout(() => {
+                alert(`Enquete finalizada!
+PDF salvo como "${pdfName}".
+Tela web salva.
+E-mail aberto — anexe os arquivos e envie!`);
+            }, 500);
+        }
+        document.querySelectorAll('.option').forEach(opt => {
+            opt.addEventListener('click', (e) => {
+                const radio = opt.querySelector('input');
+                if (radio) {
+                    radio.checked = true;
+                    const qNum = parseInt(radio.name.match(/\d+/)[0]);
+                    updateSelection(qNum);
+                }
+            });
+        });
+        updateSelection(1);
+    </script>
+</body>
+</html>
